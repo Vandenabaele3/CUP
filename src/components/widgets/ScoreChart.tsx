@@ -6,16 +6,16 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   CartesianGrid,
+  Legend,
 } from "recharts";
 
 type ApiRow = {
   userId?: number;
   username?: string;
   date?: string;   // YYYY-MM-DD
-  value?: unknown; // per-game score (number of string-nummer)
+  value?: unknown; // per-game score
 };
 
 type ScoreDataPoint = {
@@ -25,7 +25,6 @@ type ScoreDataPoint = {
 
 const COLORS = ["#8ab4ff", "#7ee787", "#f9e2af", "#ff7b72", "#c3a6ff"];
 
-// helpers
 const isValidDate = (s: unknown) =>
   typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
@@ -37,8 +36,8 @@ const toNumber = (v: unknown): number | null => {
 export default function ScoreChart() {
   const [rows, setRows] = useState<ApiRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cumulative, setCumulative] = useState(false);
 
-  // haal per-game punten op
   useEffect(() => {
     const ac = new AbortController();
     (async () => {
@@ -56,83 +55,92 @@ export default function ScoreChart() {
     return () => ac.abort();
   }, []);
 
-  // normaliseer naar recharts-formaat
-  const { data, playerNames, warn } = useMemo(() => {
+  const base = useMemo(() => {
     if (!rows || rows.length === 0) {
       return { data: [] as ScoreDataPoint[], playerNames: [] as string[], warn: null as string | null };
     }
 
     const byDate = new Map<string, ScoreDataPoint>();
     const players = new Set<string>();
-    let invalidCount = 0;
 
     for (const r of rows) {
-      if (!isValidDate(r.date)) { invalidCount++; continue; }
+      if (!isValidDate(r.date)) continue;
       const val = toNumber(r.value);
-      if (val === null) { invalidCount++; continue; }
+      if (val === null) continue;
 
       const uname =
         (r.username && r.username.trim()) ||
         (typeof r.userId === "number" ? `user-${r.userId}` : null);
-      if (!uname) { invalidCount++; continue; }
+      if (!uname) continue;
 
       players.add(uname);
       if (!byDate.has(r.date!)) byDate.set(r.date!, { date: r.date! });
 
       const bucket = byDate.get(r.date!)!;
       const current = typeof bucket[uname] === "number" ? (bucket[uname] as number) : 0;
-      bucket[uname] = current + val; // som per dag/speler
+      bucket[uname] = current + val;
     }
 
-    // sorteer datapunten op datum
     const data = Array.from(byDate.values()).sort((a, b) =>
       (a.date as string).localeCompare(b.date as string)
     );
     const playerNames = Array.from(players).sort((a, b) => a.localeCompare(b));
 
-    // VUL MISSENDE SPELERS OP MET 0 PER DATUM
-    // Zo worden lijnen niet meer onderbroken wanneer een speler die dag geen score had.
     for (const dp of data) {
       for (const p of playerNames) {
         if (typeof dp[p] !== "number") dp[p] = 0;
       }
     }
 
-    const warn =
-      invalidCount > 0 && data.length === 0
-        ? "Endpoint levert geen geldige per-game data (verwacht velden: userId/username, date, value)."
-        : null;
-
-    return { data, playerNames, warn };
+    return { data, playerNames, warn: null };
   }, [rows]);
 
-  if (error) {
-    return <div className="bg-muted p-3 rounded-md shadow-sm text-sm">Error: {error}</div>;
-  }
-  if (!rows) {
-    return <div className="bg-muted p-3 rounded-md shadow-sm text-sm">Laden…</div>;
-  }
-  if (data.length === 0) {
-    return (
-      <div className="bg-muted p-3 rounded-md shadow-sm text-sm">
-        <div>{warn ?? "Geen data"}</div>
-      </div>
-    );
-  }
+  const data = useMemo(() => {
+    if (!cumulative) return base.data;
+    const running: Record<string, number> = Object.fromEntries(
+      base.playerNames.map((p) => [p, 0])
+    ) as Record<string, number>;
+    return base.data.map((row) => {
+      const out: ScoreDataPoint = { date: row.date };
+      for (const p of base.playerNames) {
+        const v = Number(row[p] ?? 0);
+        running[p] += Number.isFinite(v) ? v : 0;
+        out[p] = running[p];
+      }
+      return out;
+    });
+  }, [base.data, base.playerNames, cumulative]);
+
+  if (error) return <div className="bg-muted p-3 rounded-md text-sm">Error: {error}</div>;
+  if (!rows) return <div className="bg-muted p-3 rounded-md text-sm">Laden…</div>;
+  if (base.data.length === 0) return <div className="bg-muted p-3 rounded-md text-sm">Geen data</div>;
 
   return (
-    <div className="bg-muted p-3 rounded-md shadow-sm text-sm">
+    <div className="bg-muted p-3 rounded-md text-sm">
+      {/* Safety net: forceer verbergen van X-as-ticks/labels als iets ze toch injecteert */}
+      <style>{`
+        .recharts-xAxis .recharts-cartesian-axis-tick,
+        .recharts-xAxis .recharts-cartesian-axis-line { display: none !important; }
+      `}</style>
+
+      <div className="mb-2 flex items-center justify-between">
+        <div className="text-xs opacity-80">Scores</div>
+        <button
+          type="button"
+          onClick={() => setCumulative((v) => !v)}
+          className="rounded-md border border-white/30 px-2 py-1 text-xs hover:bg-white/10"
+          aria-pressed={cumulative}
+        >
+          {cumulative ? "Toon per game" : "Toon cumulatief"}
+        </button>
+      </div>
+
       <ResponsiveContainer width="100%" height={260}>
-        <LineChart data={data}>
+        <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="rgba(255,255,255,0.25)" strokeDasharray="4 4" />
 
-          <XAxis
-            dataKey="date"
-            stroke="#fff"
-            tick={{ fill: "#fff", fontSize: 12 }}
-            axisLine={{ stroke: "rgba(255,255,255,0.5)" }}
-            tickLine={{ stroke: "rgba(255,255,255,0.3)" }}
-          />
+          {/* X-as volledig verbergen */}
+          <XAxis dataKey="date" hide tick={false} axisLine={false} tickLine={false} />
 
           <YAxis
             stroke="#fff"
@@ -151,18 +159,18 @@ export default function ScoreChart() {
             itemStyle={{ color: "#fff" }}
           />
 
-          <Legend wrapperStyle={{ color: "#fff" }} />
+          <Legend wrapperStyle={{ color: "#fff", fontSize: 12 }} />
 
-          {playerNames.map((player, index) => (
+          {base.playerNames.map((player, index) => (
             <Line
-              key={`${player}-${index}`}
+              key={player}
               type="monotone"
               dataKey={player}
               stroke={COLORS[index % COLORS.length]}
               strokeWidth={2}
               dot={false}
               isAnimationActive={false}
-              connectNulls={true} // extra veiligheid als er toch nulls zouden binnensluipen
+              connectNulls
             />
           ))}
         </LineChart>

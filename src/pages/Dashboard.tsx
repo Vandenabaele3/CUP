@@ -1,15 +1,15 @@
-import React from "react";
+// src/pages/Dashboard.tsx
+import React, { useState } from "react";
 import { useBannerColor } from "../context/ColorContext";
 
 import WidgetWrapper from "../components/widgets/WidgetWrapper";
 import LeaderboardWidget from "../components/widgets/LeaderboardWidget";
 import ScoreChart from "../components/widgets/ScoreChart";
 import GenreCountCard from "../components/widgets/GenreCountCard";
-import TopGenresBarChart from "../components/widgets/TopGenresBarChart";
+import TopGenresBarChart, { GenresLimitSelect } from "../components/widgets/TopGenresBarChart";
 import TopFinisherWidget from "../components/widgets/TopFinisherWidget";
 import RecentCompletedWidget from "../components/widgets/RecentCompletedWidget";
 
-// Eenvoudige witte icons (stroke volgt currentColor)
 import {
   Trophy,
   CalendarDays,
@@ -21,14 +21,6 @@ import {
   Medal,
 } from "lucide-react";
 
-const genreData = [
-  { genre: "RPG", count: 18 },
-  { genre: "Action", count: 14 },
-  { genre: "Puzzle", count: 11 },
-  { genre: "Shooter", count: 9 },
-  { genre: "Strategy", count: 7 },
-];
-
 const topFinisher = {
   name: "Alice",
   completed: 42,
@@ -37,6 +29,7 @@ const topFinisher = {
 
 export default function Dashboard() {
   const { bannerColor } = useBannerColor();
+  const [genreLimit, setGenreLimit] = useState(6);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 pt-6 pb-6">
@@ -91,12 +84,13 @@ export default function Dashboard() {
       </WidgetWrapper>
 
       <WidgetWrapper
-        title="Top genres"
+        title="Most games per genre"
         icon={<BarChart3 size={16} />}
         bgColor={bannerColor}
         textColor="#ffffff"
+        headerRight={<GenresLimitSelect value={genreLimit} onChange={setGenreLimit} max={20} />}
       >
-        <TopGenresBarChart data={genreData} />
+        <TopGenresBarChart limit={genreLimit} />
       </WidgetWrapper>
 
       <WidgetWrapper

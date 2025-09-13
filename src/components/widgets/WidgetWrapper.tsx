@@ -8,6 +8,8 @@ type WidgetWrapperProps = {
   bgColor?: string;   // basis widgetkleur
   textColor?: string; // tekst/iconkleur (default wit)
   children: React.ReactNode;
+  /** Optioneel element rechts in de header (bv. dropdown/select) */
+  headerRight?: React.ReactNode;
 };
 
 // ---- helpers ---------------------------------------------------
@@ -56,24 +58,34 @@ function darken(color: string, amount = 0.16): string {
 export default function WidgetWrapper({
   title,
   icon,
+  size = "md",
   bgColor = "#1f4557",
   textColor = "#ffffff",
   children,
+  headerRight,
 }: WidgetWrapperProps) {
   const headerBg = darken(bgColor, 0.16); // iets donkerder voor extra contrast
+
+  const padY = size === "sm" ? "py-1.5" : size === "lg" ? "py-3" : "py-2";
+  const textSize = size === "sm" ? "text-sm" : size === "lg" ? "text-base" : "text-sm";
 
   return (
     <div
       className="w-full rounded-md shadow-sm text-sm border border-black/10 dark:border-white/10 overflow-hidden"
       style={{ backgroundColor: bgColor, color: textColor }}
     >
-      {(title || icon) && (
+      {(title || icon || headerRight) && (
         <div
-          className="-mx-0 px-4 py-2 flex items-center gap-2 font-semibold text-base rounded-t-md"
+          className={`px-4 ${padY} ${textSize} rounded-t-md border-b border-white/10`}
           style={{ backgroundColor: headerBg, color: textColor }}
         >
-          {icon ? <span className="shrink-0" style={{ color: textColor }}>{icon}</span> : null}
-          <span>{title}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {icon ? <span className="shrink-0" style={{ color: textColor }}>{icon}</span> : null}
+              {title ? <span className="font-semibold">{title}</span> : null}
+            </div>
+            {headerRight ? <div className="flex items-center">{headerRight}</div> : null}
+          </div>
         </div>
       )}
 
