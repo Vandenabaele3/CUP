@@ -1,3 +1,4 @@
+// src/components/Wizards/WizardModal.tsx
 import React, { ReactNode } from "react";
 
 interface WizardStep {
@@ -13,6 +14,9 @@ interface WizardModalProps {
   onFinish: () => void;
   currentStep: number;
   setCurrentStep: (step: number) => void;
+
+  /** Zelfde kleur als MyGames-kaart */
+  bgColor?: string;
 }
 
 export default function WizardModal({
@@ -22,6 +26,7 @@ export default function WizardModal({
   onFinish,
   currentStep,
   setCurrentStep,
+  bgColor = "#374151",
 }: WizardModalProps) {
   if (!open) return null;
 
@@ -41,23 +46,49 @@ export default function WizardModal({
 
   return (
     <div style={overlayStyle}>
-      <div style={modalStyle}>
-        <div style={headerStyle}>
-          <h2 style={titleStyle}>{current.title}</h2>
-          <button onClick={onClose} style={iconButtonStyle} title="Annuleren">
+      <div
+        style={{
+          ...modalStyle,
+          backgroundColor: bgColor,                 // ← zelfde bg als MyGames
+          border: "1px solid rgba(255,255,255,0.10)",
+        }}
+      >
+        <div style={{ ...headerStyle, marginBottom: "1rem" }}>
+          <h2 style={{ fontSize: "1.1rem", fontWeight: 600, color: "#ffffff", margin: 0 }}>
+            {current.title}
+          </h2>
+          <button
+            onClick={onClose}
+            title="Close"
+            style={buttonStyle}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.20)")}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.10)")}
+          >
             ✕
           </button>
         </div>
 
-        <div style={{ marginBottom: "1.5rem" }}>{current.content}</div>
+        <div style={{ marginBottom: "1rem" }}>{current.content}</div>
 
         {!isFirstStep && (
           <div style={footerStyle}>
-            <button onClick={goBack} style={iconButtonStyle} title="Vorige stap">
+            <button
+              onClick={goBack}
+              title="Previous"
+              style={buttonStyle}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.20)")}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.10)")}
+            >
               ←
             </button>
             <div style={{ display: "flex", gap: "0.5rem" }}>
-              <button onClick={goNext} style={iconButtonStyle} title={isLastStep ? "Voltooien" : "Volgende stap"}>
+              <button
+                onClick={goNext}
+                title={isLastStep ? "Finish" : "Next"}
+                style={buttonStyle}
+                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.20)")}
+                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.10)")}
+              >
                 {isLastStep ? "✓" : "→"}
               </button>
             </div>
@@ -70,11 +101,8 @@ export default function WizardModal({
 
 const overlayStyle: React.CSSProperties = {
   position: "fixed",
-  top: 0,
-  left: 0,
-  width: "100vw",
-  height: "100vh",
-  backgroundColor: "rgba(0, 0, 0, 0.7)",
+  inset: 0,
+  backgroundColor: "rgba(0,0,0,0.70)",
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
@@ -82,25 +110,18 @@ const overlayStyle: React.CSSProperties = {
 };
 
 const modalStyle: React.CSSProperties = {
-  backgroundColor: "#1f2937", // donkergrijs
-  padding: "1.5rem",
-  borderRadius: "12px",
-  boxShadow: "0 6px 20px rgba(0, 0, 0, 0.5)",
+  color: "#ffffff",
   width: "600px",
   maxWidth: "90vw",
-  color: "#f3f4f6",
+  padding: "1rem",
+  borderRadius: 12,
+  boxShadow: "0 6px 20px rgba(0,0,0,0.5)",
 };
 
 const headerStyle: React.CSSProperties = {
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
-  marginBottom: "1rem",
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: "1.25rem",
-  fontWeight: 600,
 };
 
 const footerStyle: React.CSSProperties = {
@@ -109,13 +130,13 @@ const footerStyle: React.CSSProperties = {
   alignItems: "center",
 };
 
-const iconButtonStyle: React.CSSProperties = {
-  backgroundColor: "#374151", // grijs
-  color: "#f9fafb", // bijna wit
-  border: "none",
+const buttonStyle: React.CSSProperties = {
+  backgroundColor: "rgba(255,255,255,0.10)",   // ← bg-white/10
+  color: "#ffffff",
+  border: "1px solid rgba(255,255,255,0.10)",
   padding: "0.5rem 0.75rem",
-  borderRadius: "8px",
-  fontSize: "1.25rem",
+  borderRadius: 8,
+  fontSize: "1.1rem",
   cursor: "pointer",
-  transition: "background-color 0.2s ease",
+  transition: "background-color 0.15s ease",
 };

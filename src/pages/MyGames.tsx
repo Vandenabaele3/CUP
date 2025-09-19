@@ -5,13 +5,15 @@ import CompleteGameWizard from "../components/Wizards/CompleteGameWizard";
 
 type ApiItem = {
   title: string;
-  completionDate: string;
+  completionDate: string; // ISO
   score: number | null;
   isDlc: boolean;
+  streamUrl?: string | null;
+  hoursPlayed?: number | null;
 };
 
 type ApiResponse = {
-  items: ApiItem [];
+  items: ApiItem[];
   total: number;
   page: number;
   pageSize: number;
@@ -27,6 +29,7 @@ const MyGames: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0); // trigger soft refresh
 
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil(total / ITEMS_PER_PAGE)),
@@ -53,7 +56,18 @@ const MyGames: React.FC = () => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: ApiResponse = await res.json();
         if (!abort) {
-          setItems(data.items || []);
+          // newest first (TS-safe comparator)
+          const sorted = (data.items || []).slice().sort((a, b) => {
+            const da = Date.parse(a.completionDate);
+            const db = Date.parse(b.completionDate);
+            const aNaN = Number.isNaN(da);
+            const bNaN = Number.isNaN(db);
+            if (aNaN && bNaN) return 0;
+            if (aNaN) return 1;
+            if (bNaN) return -1;
+            return db - da;
+          });
+          setItems(sorted);
           setTotal(data.total || 0);
         }
       } catch (e: any) {
@@ -70,7 +84,7 @@ const MyGames: React.FC = () => {
     return () => {
       abort = true;
     };
-  }, [page]);
+  }, [page, refreshKey]);
 
   return (
     <div className="w-full px-0 pt-6 pb-10">
@@ -175,6 +189,10 @@ const MyGames: React.FC = () => {
         <CompleteGameWizard
           open={showCompleteWizard}
           onClose={() => setShowCompleteWizard(false)}
+          onCompleted={() => {
+            setPage(1);                 // ga naar nieuwste pagina
+            setRefreshKey((k) => k + 1); // zachte refresh
+          }}
         />
       )}
     </div>
